@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Ajuste de Frota</title>
+    <!-- Inclusão das bibliotecas para geração de PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        /* Paleta de Cores em Tons de Verde */
+        :root {
+            --primary-color: #007f5f; /* Verde Escuro Principal */
+            --secondary-color: #2a9d8f; /* Verde Secundário */
+            --accent-color: #80ed99; /* Verde Claro de Destaque */
+            --success-color: #40916c; /* Verde de Sucesso */
+            --danger-color: #dc3545;
+            --background-color: #f4f7f6;
+            --card-background: #ffffff;
+            --text-color: #333;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: var(--background-color);
+            color: var(--text-color);
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background-color: var(--card-background);
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        h1 {
+            color: var(--primary-color);
+            text-align: center;
+            margin-bottom: 10px;
+            border-bottom: 2px solid var(--primary-color);
+            padding-bottom: 10px;
+        }
+        h2 {
+            color: var(--secondary-color);
+            margin-top: 25px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid #eee;
+        }
+        .header-info {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input[type="text"], input[type="number"], select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            box-sizing: border-box;
+        }
+        button {
+            background-color: var(--success-color);
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.3s ease;
+            margin-top: 5px;
+        }
+        button:hover {
+            background-color: var(--primary-color);
+        }
+        .export-button {
+            background-color: var(--secondary-color);
+            margin-left: 10px;
+        }
+        .export-button:hover {
+            background-color: var(--primary-color);
+        }
+        .vehicle-list, .scenario-list {
+            margin-top: 20px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 10px;
+            background-color: #f9f9f9;
+        }
+        .vehicle-item, .scenario-item {
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .vehicle-item:last-child, .scenario-item:last-child {
+            border-bottom: none;
+        }
+        .result {
+            margin-top: 30px;
+            padding: 20px;
+            background-color: #e9f7ef;
+            border: 2px solid var(--success-color);
+            border-radius: 5px;
+            text-align: center;
+        }
+        .result p {
+            font-size: 1.2em;
+            margin: 5px 0;
+        }
+        .result strong {
+            font-size: 1.5em;
+            color: var(--success-color);
+        }
+        .delete-btn {
+            background-color: var(--danger-color);
+            padding: 5px 10px;
+        }
+        .delete-btn:hover {
+            background-color: #a71d2a;
+        }
+        .scenario-composition {
+            border: 1px solid #ccc;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+        }
+        .composition-item {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+            align-items: center;
+        }
+        .composition-item select, .composition-item input {
+            flex-grow: 1;
+        }
+        .composition-item button {
+            margin-top: 0;
+            padding: 8px 15px;
+        }
+        .scenario-item span {
+            flex-grow: 1;
+        }
+        .actions {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 20px;
+        }
+        .save-button {
+            background-color: var(--secondary-color);
+            margin-left: 10px;
+            padding: 8px 15px;
+            font-size: 14px;
+        }
+        .save-button:hover {
+            background-color: var(--primary-color);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Simulador de Ajuste de Frota</h1>
+
+        <!-- Campo de Cliente Interno/Área -->
+        <div class="header-info">
+            <div class="form-group" style="width: 80%;">
+                <label for="client-area">Cliente Interno/Área:</label>
+                <input type="text" id="client-area" placeholder="Ex: Logística, Vendas, TI">
+            </div>
+        </div>
+
+        <!-- Seção de Cadastro de Veículos -->
+        <section id="vehicle-registration">
+            <h2>1. Cadastro de Veículos</h2>
+            <div class="form-group">
+                <label for="vehicle-model">Modelo do Veículo:</label>
+                <input type="text" id="vehicle-model" placeholder="Ex: SUV, Hatch, Caminhão Leve" required>
+            </div>
+            <div class="form-group">
+                <label for="vehicle-cost">Custo Mensal (R$):</label>
+                <input type="number" id="vehicle-cost" placeholder="Ex: 3500.00" step="0.01" required>
+            </div>
+            <button onclick="addVehicle()">Cadastrar Veículo</button>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 20px;">
+                <h2>Veículos Cadastrados</h2>
+                <button class="save-button" onclick="saveVehicles()">Salvar Veículos Cadastrados</button>
+            </div>
+            <div class="vehicle-list" id="registered-vehicles">
+                <!-- Veículos serão listados aqui -->
+            </div>
+        </section>
+
+        <!-- Seção de Simulação de Cenários -->
+        <section id="scenario-simulation">
+            <h2>2. Simulação de Cenários</h2>
+
+            <h3>Composição Atual a ser Substituída</h3>
+            <div class="scenario-composition" id="current-composition">
+                <!-- Itens da composição serão adicionados aqui -->
+            </div>
+            <button onclick="addCompositionItem()">Adicionar Veículo à Composição</button>
+
+            <div class="form-group" style="margin-top: 20px;">
+                <label for="new-vehicle">Novo Veículo (Substituto):</label>
+                <select id="new-vehicle">
+                    <option value="">Selecione o veículo substituto</option>
+                    <!-- Opções serão preenchidas via JS -->
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="new-vehicle-quantity">Quantidade Total de Veículos Substitutos:</label>
+                <input type="number" id="new-vehicle-quantity" placeholder="Ex: 10" min="1" required>
+                <small>Informe a quantidade total de veículos do novo modelo que substituirão a composição atual.</small>
+            </div>
+
+            <button onclick="simulateScenario()">Simular Cenário</button>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 20px;">
+                <h2>Cenários Simulados</h2>
+                <button class="save-button" onclick="saveScenarios()">Salvar Cenários Simulados</button>
+            </div>
+            <div class="scenario-list" id="simulated-scenarios">
+                <!-- Cenários serão listados aqui -->
+            </div>
+        </section>
+
+        <!-- Seção de Resultados -->
+        <section id="results">
+            <h2>3. Resultado Total da Simulação</h2>
+            <div class="result">
+                <p>Economia Mensal Total Estimada:</p>
+                <strong id="total-monthly-savings">R$ 0,00</strong>
+            </div>
+
+            <div class="actions">
+                <button class="export-button" onclick="exportToPDF()">Exportar Relatório (PDF)</button>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        // Variáveis globais
+        let vehicles = [];
+        let scenarios = [];
+        let compositionItems = [];
+
+        // --- Funções de Salvamento e Carregamento ---
+
+        function loadData() {
+            const savedVehicles = localStorage.getItem('fleet_vehicles');
+            const savedScenarios = localStorage.getItem('fleet_scenarios');
+
+            if (savedVehicles) {
+                vehicles = JSON.parse(savedVehicles);
+            } else {
+                // Adicionar um exemplo inicial se não houver dados salvos
+                addInitialExamples();
+            }
+
+            if (savedScenarios) {
+                scenarios = JSON.parse(savedScenarios);
+            }
+
+            renderVehicles();
+            updateScenarioSelects();
+            renderScenarios();
+            calculateTotalSavings();
+            renderComposition();
+        }
+
+        function saveVehicles() {
+            localStorage.setItem('fleet_vehicles', JSON.stringify(vehicles));
+            alert('Veículos cadastrados salvos com sucesso no seu navegador!');
+        }
+
+        function saveScenarios() {
+            localStorage.setItem('fleet_scenarios', JSON.stringify(scenarios));
+            alert('Cenários simulados salvos com sucesso no seu navegador!');
+        }
+
+        // --- Funções de Utilidade ---
+
+        // Função para formatar o valor como moeda BRL
+        const formatCurrency = (value) => {
+            return new Intl.NumberFormat('pt-BR', {
+                style: 'currency',
+                currency: 'BRL'
+            }).format(value);
+        };
+
+        // Função para encontrar um veículo pelo ID
+        const getVehicleById = (id) => vehicles.find(v => v.id === parseInt(id));
+
+        // --- Funções de Cadastro de Veículos ---
+
+        function addVehicle() {
+            const modelInput = document.getElementById('vehicle-model');
+            const costInput = document.getElementById('vehicle-cost');
+
+            const model = modelInput.value.trim();
+            const cost = parseFloat(costInput.value);
+
+            if (model && !isNaN(cost) && cost >= 0) {
+                const newVehicle = {
+                    id: Date.now(),
+                    model: model,
+                    cost: cost
+                };
+                vehicles.push(newVehicle);
+                renderVehicles();
+                updateScenarioSelects();
+
+                modelInput.value = '';
+                costInput.value = '';
+            } else {
+                alert('Por favor, preencha o modelo e o custo mensal corretamente.');
+            }
+        }
+
+        function deleteVehicle(id) {
+            vehicles = vehicles.filter(v => v.id !== id);
+            compositionItems = [];
+            renderComposition();
+            scenarios = scenarios.filter(s => s.compositionItems.some(item => item.vehicleId !== id)); // Remove cenários que usam o veículo
+            renderVehicles();
+            updateScenarioSelects();
+            renderScenarios();
+            calculateTotalSavings();
+        }
+
+        function renderVehicles() {
+            const list = document.getElementById('registered-vehicles');
+            list.innerHTML = '';
+
+            if (vehicles.length === 0) {
+                list.innerHTML = '<p style="text-align: center; color: #6c757d;">Nenhum veículo cadastrado.</p>';
+                return;
+            }
+
+            vehicles.forEach(vehicle => {
+                const item = document.createElement('div');
+                item.className = 'vehicle-item';
+                item.innerHTML = `
+                    <span>${vehicle.model} - Custo: <strong>${formatCurrency(vehicle.cost)}</strong></span>
+                    <button class="delete-btn" onclick="deleteVehicle(${vehicle.id})">Excluir</button>
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        // --- Funções de Simulação de Cenários ---
+
+        function updateScenarioSelects() {
+            const newSelect = document.getElementById('new-vehicle');
+            const compositionSelects = document.querySelectorAll('.composition-item select');
+
+            const defaultOption = '<option value="">Selecione o veículo</option>';
+
+            newSelect.innerHTML = defaultOption;
+            vehicles.forEach(vehicle => {
+                const option = document.createElement('option');
+                option.value = vehicle.id;
+                option.textContent = `${vehicle.model} (${formatCurrency(vehicle.cost)})`;
+                newSelect.appendChild(option);
+            });
+
+            compositionSelects.forEach(select => {
+                const selectedId = select.value;
+                select.innerHTML = defaultOption;
+                vehicles.forEach(vehicle => {
+                    const option = document.createElement('option');
+                    option.value = vehicle.id;
+                    option.textContent = `${vehicle.model} (${formatCurrency(vehicle.cost)})`;
+                    if (vehicle.id == selectedId) {
+                        option.selected = true;
+                    }
+                    select.appendChild(option);
+                });
+            });
+        }
+
+        function addCompositionItem() {
+            const newItem = {
+                id: Date.now(),
+                vehicleId: '',
+                quantity: 1
+            };
+            compositionItems.push(newItem);
+            renderComposition();
+        }
+
+        function removeCompositionItem(id) {
+            compositionItems = compositionItems.filter(item => item.id !== id);
+            renderComposition();
+        }
+
+        function updateCompositionItem(id, field, value) {
+            const item = compositionItems.find(item => item.id === id);
+            if (item) {
+                if (field === 'vehicleId') {
+                    item.vehicleId = value;
+                } else if (field === 'quantity') {
+                    item.quantity = parseInt(value) || 0;
+                }
+            }
+        }
+
+        function renderComposition() {
+            const container = document.getElementById('current-composition');
+            container.innerHTML = '';
+
+            if (compositionItems.length === 0) {
+                container.innerHTML = '<p style="text-align: center; color: #6c757d;">Adicione veículos para compor o cenário de substituição.</p>';
+                return;
+            }
+
+            compositionItems.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'composition-item';
+                div.innerHTML = `
+                    <select onchange="updateCompositionItem(${item.id}, 'vehicleId', this.value)">
+                        <option value="">Selecione o veículo</option>
+                        ${vehicles.map(v => `<option value="${v.id}" ${v.id == item.vehicleId ? 'selected' : ''}>${v.model} (${formatCurrency(v.cost)})</option>`).join('')}
+                    </select>
+                    <input type="number" min="1" placeholder="Qtd" value="${item.quantity}" onchange="updateCompositionItem(${item.id}, 'quantity', this.value)" style="width: 80px;">
+                    <button class="delete-btn" onclick="removeCompositionItem(${item.id})">Remover</button>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function simulateScenario() {
+            const newVehicleId = document.getElementById('new-vehicle').value;
+            const newVehicleQuantity = parseInt(document.getElementById('new-vehicle-quantity').value);
+
+            if (compositionItems.length === 0) {
+                alert('Adicione pelo menos um veículo à composição atual.');
+                return;
+            }
+            if (!newVehicleId || isNaN(newVehicleQuantity) || newVehicleQuantity <= 0) {
+                alert('Selecione o novo veículo e informe uma quantidade total válida.');
+                return;
+            }
+
+            const validComposition = compositionItems.every(item => item.vehicleId && item.quantity > 0);
+            if (!validComposition) {
+                alert('Todos os itens da composição atual devem ter um veículo selecionado e uma quantidade maior que zero.');
+                return;
+            }
+
+            let currentTotalCost = 0;
+            const currentCompositionDetails = [];
+
+            compositionItems.forEach(item => {
+                const vehicle = getVehicleById(item.vehicleId);
+                if (vehicle) {
+                    currentTotalCost += vehicle.cost * item.quantity;
+                    currentCompositionDetails.push(`${item.quantity} x ${vehicle.model}`);
+                }
+            });
+
+            const newVehicle = getVehicleById(newVehicleId);
+            if (!newVehicle) {
+                alert('Erro: Veículo substituto não encontrado.');
+                return;
+            }
+            const newTotalCost = newVehicle.cost * newVehicleQuantity;
+
+            const monthlySavings = currentTotalCost - newTotalCost;
+
+            const newScenario = {
+                id: Date.now(),
+                compositionItems: compositionItems.map(item => ({ vehicleId: item.vehicleId, quantity: item.quantity })), // Salva a composição para persistência
+                compositionDetails: currentCompositionDetails.join(' + '),
+                currentTotalCost: currentTotalCost,
+                newModel: newVehicle.model,
+                newQuantity: newVehicleQuantity,
+                newTotalCost: newTotalCost,
+                monthlySavings: monthlySavings
+            };
+
+            scenarios.push(newScenario);
+            renderScenarios();
+            calculateTotalSavings();
+
+            compositionItems = [];
+            renderComposition();
+            document.getElementById('new-vehicle').value = '';
+            document.getElementById('new-vehicle-quantity').value = '';
+        }
+
+        function deleteScenario(id) {
+            scenarios = scenarios.filter(s => s.id !== id);
+            renderScenarios();
+            calculateTotalSavings();
+        }
+
+        function renderScenarios() {
+            const list = document.getElementById('simulated-scenarios');
+            list.innerHTML = '';
+
+            if (scenarios.length === 0) {
+                list.innerHTML = '<p style="text-align: center; color: #6c757d;">Nenhum cenário simulado.</p>';
+                return;
+            }
+
+            scenarios.forEach(scenario => {
+                const savingsText = scenario.monthlySavings >= 0
+                    ? `Economia: ${formatCurrency(scenario.monthlySavings)}`
+                    : `Custo Adicional: ${formatCurrency(Math.abs(scenario.monthlySavings))}`;
+
+                const item = document.createElement('div');
+                item.className = 'scenario-item';
+                item.innerHTML = `
+                    <span>
+                        Substituição: <strong>${scenario.compositionDetails}</strong> (Custo Atual: ${formatCurrency(scenario.currentTotalCost)})
+                        <br>
+                        Por: <strong>${scenario.newQuantity} x ${scenario.newModel}</strong> (Custo Novo: ${formatCurrency(scenario.newTotalCost)})
+                        <br>
+                        <strong>Resultado Mensal: ${savingsText}</strong>
+                    </span>
+                    <button class="delete-btn" onclick="deleteScenario(${scenario.id})">Remover</button>
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        function calculateTotalSavings() {
+            const totalSavings = scenarios.reduce((sum, scenario) => sum + scenario.monthlySavings, 0);
+            document.getElementById('total-monthly-savings').textContent = formatCurrency(totalSavings);
+
+            const resultDiv = document.querySelector('.result');
+            const resultStrong = document.getElementById('total-monthly-savings');
+
+            if (totalSavings > 0) {
+                resultDiv.style.borderColor = 'var(--success-color)';
+                resultDiv.style.backgroundColor = '#e9f7ef';
+                resultStrong.style.color = 'var(--success-color)';
+            } else if (totalSavings < 0) {
+                resultDiv.style.borderColor = 'var(--danger-color)';
+                resultDiv.style.backgroundColor = '#f8d7da';
+                resultStrong.style.color = 'var(--danger-color)';
+            } else {
+                resultDiv.style.borderColor = 'var(--primary-color)';
+                resultDiv.style.backgroundColor = '#f4f7f6';
+                resultStrong.style.color = 'var(--primary-color)';
+            }
+        }
+
+        // --- Função de Exportação para PDF ---
+
+        function exportToPDF() {
+            if (typeof window.jspdf === 'undefined' || typeof window.jspdf.jsPDF === 'undefined') {
+                alert('A biblioteca jsPDF não foi carregada corretamente. Verifique a conexão com a internet.');
+                return;
+            }
+
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            let y = 15;
+
+            const clientArea = document.getElementById('client-area').value || 'Não Informado';
+            const totalSavings = scenarios.reduce((sum, scenario) => sum + scenario.monthlySavings, 0);
+            const totalCurrentCost = scenarios.reduce((sum, s) => sum + s.currentTotalCost, 0);
+            let reductionPercentage = 0;
+            if (totalCurrentCost > 0) {
+                reductionPercentage = (totalSavings / totalCurrentCost) * 100;
+            }
+
+            // Título e Informações do Cliente
+            doc.setFontSize(18);
+            doc.text("Relatório de Simulação de Ajuste de Frota", 105, y, null, null, "center");
+            y += 8;
+            doc.setFontSize(12);
+            doc.text(`Cliente Interno/Área: ${clientArea}`, 14, y);
+            y += 8;
+            doc.text(`Data da Simulação: ${new Date().toLocaleDateString('pt-BR')}`, 14, y);
+            y += 10;
+
+            // Resultado Total
+            doc.setFontSize(14);
+            doc.text("Resultado Total da Simulação", 14, y);
+            y += 8;
+            doc.setFontSize(12);
+            doc.text(`Economia Mensal Total Estimada: ${formatCurrency(totalSavings)}`, 14, y);
+            y += 5;
+            doc.text(`Redução Percentual: ${reductionPercentage.toFixed(2)}%`, 14, y);
+            y += 10;
+
+            // Tabela de Cenários
+            doc.setFontSize(14);
+            doc.text("Cenários Simulados", 14, y);
+            y += 5;
+
+            const tableData = scenarios.map(s => [
+                s.compositionDetails,
+                `${s.newQuantity} x ${s.newModel}`,
+                formatCurrency(s.currentTotalCost),
+                formatCurrency(s.newTotalCost),
+                formatCurrency(s.monthlySavings)
+            ]);
+
+            doc.autoTable({
+                startY: y,
+                head: [['Composição Atual', 'Nova Frota', 'Custo Atual', 'Custo Novo', 'Resultado Mensal']],
+                body: tableData,
+                theme: 'striped',
+                styles: { fontSize: 10, cellPadding: 3 },
+                headStyles: { fillColor: [0, 127, 95] }, // Cor Verde Escuro
+                didDrawPage: function (data) {
+                    // Footer
+                    doc.setFontSize(10);
+                    const pageCount = doc.internal.getNumberOfPages();
+                    doc.text('Página ' + data.pageNumber + ' de ' + pageCount, data.settings.margin.left, doc.internal.pageSize.height - 10);
+                }
+            });
+
+            doc.save('relatorio_ajuste_frota.pdf');
+        }
+
+        // Adicionar um exemplo inicial para demonstração
+        function addInitialExamples() {
+            vehicles.push({ id: 1, model: 'SUV', cost: 3500.00 });
+            vehicles.push({ id: 2, model: 'Hatch', cost: 1800.00 });
+            vehicles.push({ id: 3, model: 'Sedan Executivo', cost: 4500.00 });
+            vehicles.push({ id: 4, model: 'Van de Carga', cost: 2500.00 });
+
+            const suv = getVehicleById(1);
+            const hatch = getVehicleById(2);
+            const van = getVehicleById(4);
+
+            const currentTotalCost = (5 * suv.cost) + (5 * van.cost);
+            const newTotalCost = 10 * hatch.cost;
+            const monthlySavings = currentTotalCost - newTotalCost;
+
+            scenarios.push({
+                id: 101,
+                compositionItems: [{ vehicleId: 1, quantity: 5 }, { vehicleId: 4, quantity: 5 }],
+                compositionDetails: `5 x ${suv.model} + 5 x ${van.model}`,
+                currentTotalCost: currentTotalCost,
+                newModel: hatch.model,
+                newQuantity: 10,
+                newTotalCost: newTotalCost,
+                monthlySavings: monthlySavings
+            });
+        }
+
+        // Inicializar o aplicativo
+        window.onload = loadData;
+
+    </script>
+</body>
+</html>
